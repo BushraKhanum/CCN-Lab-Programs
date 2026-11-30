@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCN Lab Programs</title>
+<style>
+:root {
+  --bg:#0b1020; --panel:#121a2d; --panel2:#0f1628; --text:#eef3ff;
+  --muted:#aab5cf; --accent:#6ea8fe; --border:#263452;
+}
+* { box-sizing:border-box; }
+body { margin:0; font-family:Arial, sans-serif; background:linear-gradient(135deg,#0b1020,#111a31); color:var(--text); }
+header { padding:34px 20px 24px; max-width:1100px; margin:auto; }
+h1 { margin:0 0 8px; font-size:clamp(28px,6vw,46px); }
+.subtitle { color:var(--muted); margin:0 0 22px; }
+.search { width:100%; padding:15px 17px; border:1px solid var(--border); border-radius:12px; background:#0a1020; color:var(--text); font-size:16px; outline:none; }
+.search:focus { border-color:var(--accent); }
+main { max-width:1100px; margin:auto; padding:0 20px 50px; }
+.toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 20px; }
+.filter { border:1px solid var(--border); background:var(--panel); color:var(--text); padding:9px 14px; border-radius:999px; cursor:pointer; }
+.filter.active { background:var(--accent); color:#08101f; border-color:var(--accent); }
+.program { background:rgba(18,26,45,.96); border:1px solid var(--border); border-radius:16px; margin:16px 0; overflow:hidden; }
+.program-head { padding:18px; display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.number { color:var(--accent); font-size:13px; font-weight:700; text-transform:uppercase; }
+h2 { margin:5px 0 0; font-size:22px; }
+.copy { border:1px solid var(--border); background:#18233e; color:var(--text); padding:9px 13px; border-radius:9px; cursor:pointer; white-space:nowrap; }
+.copy:hover { background:#223152; }
+pre { margin:0; padding:18px; overflow:auto; background:#080d18; border-top:1px solid var(--border); line-height:1.45; font-size:13px; }
+.extra-head { padding:14px 18px; display:flex; justify-content:space-between; border-top:1px solid var(--border); }
+.empty { display:none; text-align:center; padding:35px; color:var(--muted); }
+footer { text-align:center; color:var(--muted); padding:25px; font-size:13px; }
+@media(max-width:600px) {
+  .program-head { align-items:flex-start; flex-direction:column; }
+  .copy { width:100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>CCN Lab Programs</h1>
+  <p class="subtitle">Search, view and copy your Computer Communication Networks lab programs.</p>
+  <input id="search" class="search" type="search" placeholder="Search DSR, DSDV, Stop and Wait, TCP, LAN..." autocomplete="off">
+</header>
+<main>
+  <div class="toolbar">
+    <button class="filter active" data-filter="all">All</button>
+    <button class="filter" data-filter="Point to point">Point to Point</button>
+    <button class="filter" data-filter="Stop and Wait">Stop and Wait</button>
+    <button class="filter" data-filter="Sliding Window">Sliding Window</button>
+    <button class="filter" data-filter="Ethernert LAN">Ethernet LAN</button>
+    <button class="filter" data-filter="DSR">DSR</button>
+    <button class="filter" data-filter="DSDV">DSDV</button>
+  </div>
+  <div id="programs">
+    
+        <article class="program" data-search="1. point to point set ns [new simulator]
+$ns color 1 blue
+$ns color 2 red
+set nf [open out.nam w]
+$ns namtrace-all $nf
+set tf [open ece.tr w]
+$ns trace-all $tf
+proc finish {} {
+        global ns nf tf
+        $ns flush-trace
+        #close the nam trace file
+        close $nf
+        close $tf
+        #execute nam on the trace file
+        exec nam out.nam &amp;
+        exit 0
+}
+set n0 [$ns node]
+set n1 [$ns node]
+set n2 [$ns node]
+set n3 [$ns node]
+$ns duplex-link $n0 $n2 2mb 10ms droptail
+$ns duplex-link $n1 $n2 2mb 10ms droptail
+$ns duplex-link $n2 $n3 1.7mb 20ms droptail
+$ns queue-limit $n2 $n3 10
+$ns duplex-link-op $n0 $n2 orient right-down
+$ns duplex-link-op $n1 $n2 orient right-up
+$ns duplex-link-op $n2 $n3 orient right
+$ns duplex-link-op $n2 $n3 queuepos 0.5
+set tcp [new agent/tcp]
+$tcp set class_ 2
+$ns attach-agent $n0 $tcp
+set sink [new agent/tcpsink]
+$ns attach-agent $n3 $sink
+$ns connect $tcp $sink
+$tcp set fid_ 1
+set ftp [new application/ftp]
+$ftp attach-agent $tcp
+$ftp set type_ ftp
+set udp [new agent/udp]
+$ns attach-agent $n1 $udp
+set null [new agent/null]
+$ns attach-agent $n3 $null
+$ns connect $udp $null
+$udp set fid_ 2
+set cbr [new application/traffic/cbr]
+$cbr attach-agent $udp
+$cbr set type_ cbr
+$cbr set packet_size_ 1000
+$cbr set rate_ 1mb
+$cbr set random_ false
+$ns at 0.1 &quot;$cbr start&quot;
+$ns at 1.0 &quot;$ftp start&quot;
+$ns at 4.0 &quot;$ftp stop&quot;
+$ns at 4.5 &quot;$cbr stop&quot;
+$ns at 4.5 &quot;$ns detach-agent $n0 $tcp ; $ns detach-agent $n3 $sink&quot;
+$ns at 5.0 &quot;finish&quot;
+puts &quot;cbr packet size = [$cbr set packet_size_]&quot;
+puts &quot;cbr interval = [$cbr set interval_]&quot;
+$ns run begin {
+c=0;
+}
+{
+if($1==&quot;d&quot;)
+{
+c++;
+printf(&quot;%s\t%s\n&quot;,$5,$11);
+}
+}
+end {
+printf(&quot;thew number of packets dropped =%d\n&quot;,c);
+}">
+          <div class="program-head">
+            <div>
+              <span class="number">Program 1</span>
+              <h2>1. Point to point</h2>
+            </div>
+            <button class="copy" data-copy-target="code-1">Copy Code</button>
+          </div>
+          <pre id="code-1"><code>set ns [new Simulator]
+$ns color 1 Blue
+$ns color 2 Red
+set nf [open out.nam w]
+$ns namtrace-all $nf
+set tf [open ece.tr w]
+$ns trace-all $tf
+proc finish {} {
+        global ns nf tf
+        $ns flush-trace
+        #Close the NAM trace file
+        close $nf
+        close $tf
+        #Execute NAM on the trace file
+        exec nam out.nam &amp;
+        exit 0
+}
+set n0 [$ns node]
+set n1 [$ns node]
+set n2 [$ns node]
+set n3 [$ns node]
+$ns duplex-link $n0 $n2 2Mb 10ms DropTail
+$ns duplex-link $n1 $n2 2Mb 10ms DropTail
+$ns duplex-link $n2 $n3 1.7Mb 20ms DropTail
+$ns queue-limit $n2 $n3 10
+$ns duplex-link-op $n0 $n2 orient right-down
+$ns duplex-link-op $n1 $n2 orient right-up
+$ns duplex-link-op $n2 $n3 orient right
+$ns duplex-link-op $n2 $n3 queuePos 0.5
+set tcp [new Agent/TCP]
+$tcp set class_ 2
+$ns attach-agent $n0 $tcp
+set sink [new Agent/TCPSink]
+$ns attach-agent $n3 $sink
+$ns connect $tcp $sink
+$tcp set fid_ 1
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ftp set type_ FTP
+set udp [new Agent/UDP]
+$ns attach-agent $n1 $udp
+set null [new Agent/Null]
+$ns attach-agent $n3 $null
+$ns connect $udp $null
+$udp set fid_ 2
+set cbr [new Application/Traffic/CBR]
+$cbr attach-agent $udp
+$cbr set type_ CBR
+$cbr set packet_size_ 1000
+$cbr set rate_ 1mb
+$cbr set random_ false
+$ns at 0.1 &quot;$cbr start&quot;
+$ns at 1.0 &quot;$ftp start&quot;
+$ns at 4.0 &quot;$ftp stop&quot;
+$ns at 4.5 &quot;$cbr stop&quot;
+$ns at 4.5 &quot;$ns detach-agent $n0 $tcp ; $ns detach-agent $n3 $sink&quot;
+$ns at 5.0 &quot;finish&quot;
+puts &quot;CBR packet size = [$cbr set packet_size_]&quot;
+puts &quot;CBR interval = [$cbr set interval_]&quot;
+$ns run</code></pre>
+          <div class="extra-head"><strong>ACK / AWK code</strong><button class="copy" data-copy-target="extra-1">Copy</button></div><pre id="extra-1"><code>BEGIN {
+c=0;
+}
+{
+if($1==&quot;d&quot;)
+{
+c++;
+printf(&quot;%s\t%s\n&quot;,$5,$11);
+}
+}
+END {
+printf(&quot;Thew number of packets dropped =%d\n&quot;,c);
+}</code></pre>
+        </article>
+        
+        <article class="program" data-search="2. stop and wait set ns [new simulator]
+set n0 [$ns node]
+set n1 [$ns node]
+$ns at 0.0 &quot;$n0 label sender&quot;
+$ns at 0.0 &quot;$n1 label receiver&quot;
+set nf [open stop.nam w]
+$ns namtrace-all $nf
+set f [open stop.tr w]
+$ns trace-all $f
+$ns duplex-link $n0 $n1 0.2mb 200ms droptail
+$ns duplex-link-op $n0 $n1 orient right
+$ns queue-limit $n0 $n1 10
+agent/tcp set nam_tracevar_ true
+set tcp [new agent/tcp]
+$tcp set window_ 1
+$tcp set maxcwnd_ 1
+$ns attach-agent $n0 $tcp
+set sink [new agent/tcpsink]
+$ns attach-agent $n1 $sink
+$ns connect $tcp $sink
+set ftp [new application/ftp]
+$ftp attach-agent $tcp
+$ns add-agent-trace $tcp tcp
+$ns monitor-agent-trace $tcp
+$tcp tracevar cwnd_
+$ns at 0.1 &quot;$ftp start&quot;
+$ns at 3.0 &quot;$ns detach-agent $n0 $tcp ; $ns detach-agent $n1 $sink&quot;
+$ns at 3.5 &quot;finish&quot;
+$ns at 0.0 &quot;$ns trace-annotate \&quot;stop and wait with normal operation\&quot;&quot;
+$ns at 0.05 &quot;$ns trace-annotate \&quot;ftp starts at 0.1\&quot;&quot;
+$ns at 0.11 &quot;$ns trace-annotate \&quot;send packet_0\&quot;&quot;
+$ns at 0.35 &quot;$ns trace-annotate \&quot;receive ack_0\&quot;&quot;
+$ns at 0.56 &quot;$ns trace-annotate \&quot;send packet_1\&quot;&quot;
+$ns at 0.79 &quot;$ns trace-annotate \&quot;receive ack_1\&quot;&quot;
+$ns at 0.99 &quot;$ns trace-annotate \&quot;send packet_2\&quot;&quot;
+$ns at 1.23 &quot;$ns trace-annotate \&quot;receive ack_2 \&quot;&quot;
+$ns at 1.43 &quot;$ns trace-annotate \&quot;send packet_3\&quot;&quot;
+$ns at 1.67 &quot;$ns trace-annotate \&quot;receive ack_3\&quot;&quot;
+$ns at 1.88 &quot;$ns trace-annotate \&quot;send packet_4\&quot;&quot;
+$ns at 2.11 &quot;$ns trace-annotate \&quot;receive ack_4\&quot;&quot;
+$ns at 2.32 &quot;$ns trace-annotate \&quot;send packet_5\&quot;&quot;
+$ns at 2.55 &quot;$ns trace-annotate \&quot;receive ack_5 \&quot;&quot;
+$ns at 2.75 &quot;$ns trace-annotate \&quot;send packet_6\&quot;&quot;
+$ns at 2.99 &quot;$ns trace-annotate \&quot;receive ack_6\&quot;&quot;
+$ns at 3.1 &quot;$ns trace-annotate \&quot;ftp stops\&quot;&quot;
+proc finish {} {
+global ns nf
+$ns flush-trace
+close $nf
+puts &quot;running nam...&quot;
+exec nam stop.nam &amp;
+exit 0
+}
+$ns run ">
+          <div class="program-head">
+            <div>
+              <span class="number">Program 2</span>
+              <h2>2. Stop and Wait</h2>
+            </div>
+            <button class="copy" data-copy-target="code-2">Copy Code</button>
+          </div>
+          <pre id="code-2"><code>set ns [new Simulator]
+set n0 [$ns node]
+set n1 [$ns node]
+$ns at 0.0 &quot;$n0 label Sender&quot;
+$ns at 0.0 &quot;$n1 label Receiver&quot;
+set nf [open stop.nam w]
+$ns namtrace-all $nf
+set f [open stop.tr w]
+$ns trace-all $f
+$ns duplex-link $n0 $n1 0.2Mb 200ms DropTail
+$ns duplex-link-op $n0 $n1 orient right
+$ns queue-limit $n0 $n1 10
+Agent/TCP set nam_tracevar_ true
+set tcp [new Agent/TCP]
+$tcp set window_ 1
+$tcp set maxcwnd_ 1
+$ns attach-agent $n0 $tcp
+set sink [new Agent/TCPSink]
+$ns attach-agent $n1 $sink
+$ns connect $tcp $sink
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ns add-agent-trace $tcp tcp
+$ns monitor-agent-trace $tcp
+$tcp tracevar cwnd_
+$ns at 0.1 &quot;$ftp start&quot;
+$ns at 3.0 &quot;$ns detach-agent $n0 $tcp ; $ns detach-agent $n1 $sink&quot;
+$ns at 3.5 &quot;finish&quot;
+$ns at 0.0 &quot;$ns trace-annotate \&quot;Stop and Wait with normal operation\&quot;&quot;
+$ns at 0.05 &quot;$ns trace-annotate \&quot;FTP starts at 0.1\&quot;&quot;
+$ns at 0.11 &quot;$ns trace-annotate \&quot;Send Packet_0\&quot;&quot;
+$ns at 0.35 &quot;$ns trace-annotate \&quot;Receive Ack_0\&quot;&quot;
+$ns at 0.56 &quot;$ns trace-annotate \&quot;Send Packet_1\&quot;&quot;
+$ns at 0.79 &quot;$ns trace-annotate \&quot;Receive Ack_1\&quot;&quot;
+$ns at 0.99 &quot;$ns trace-annotate \&quot;Send Packet_2\&quot;&quot;
+$ns at 1.23 &quot;$ns trace-annotate \&quot;Receive Ack_2 \&quot;&quot;
+$ns at 1.43 &quot;$ns trace-annotate \&quot;Send Packet_3\&quot;&quot;
+$ns at 1.67 &quot;$ns trace-annotate \&quot;Receive Ack_3\&quot;&quot;
+$ns at 1.88 &quot;$ns trace-annotate \&quot;Send Packet_4\&quot;&quot;
+$ns at 2.11 &quot;$ns trace-annotate \&quot;Receive Ack_4\&quot;&quot;
+$ns at 2.32 &quot;$ns trace-annotate \&quot;Send Packet_5\&quot;&quot;
+$ns at 2.55 &quot;$ns trace-annotate \&quot;Receive Ack_5 \&quot;&quot;
+$ns at 2.75 &quot;$ns trace-annotate \&quot;Send Packet_6\&quot;&quot;
+$ns at 2.99 &quot;$ns trace-annotate \&quot;Receive Ack_6\&quot;&quot;
+$ns at 3.1 &quot;$ns trace-annotate \&quot;FTP stops\&quot;&quot;
+proc finish {} {
+global ns nf
+$ns flush-trace
+close $nf
+puts &quot;running nam...&quot;
+exec nam stop.nam &amp;
+exit 0
+}
+$ns run</code></pre>
+          
+        </article>
+        
+        <article class="program" data-search="3. sliding window set ns [new simulator]
+set n0 [$ns node]
+set n1 [$ns node]
+$ns at 0.0 &quot;$n0 label sender&quot;
+$ns at 0.0 &quot;$n1 label receiver&quot;
+set nf [open sliding.nam w]
+$ns namtrace-all $nf
+set f [open sliding.tr w]
+$ns trace-all $f
+$ns duplex-link $n0 $n1 0.2mb 200ms droptail
+$ns duplex-link-op $n0 $n1 orient right
+$ns queue-limit $n0 $n1 10
+agent/tcp set nam_tracevar_ true
+set tcp [new agent/tcp]
+$tcp set windowinit_ 1
+$tcp set maxcwnd_ 4
+$ns attach-agent $n0 $tcp
+set sink [new agent/tcpsink]
+$ns attach-agent $n1 $sink
+$ns connect $tcp $sink
+set ftp [new application/ftp]
+$ftp attach-agent $tcp
+$ns add-agent-trace $tcp tcp
+$ns monitor-agent-trace $tcp
+$tcp tracevar cwnd_
+$ns at 0.1 &quot;$ftp start&quot;
+$ns at 3.0 &quot;$ns detach-agent $n0 $tcp ; $ns detach-agent $n1 $sink&quot;
+$ns at 3.5 &quot;finish&quot;
+$ns at 0.0 &quot;$ns trace-annotate \&quot;sliding window with window size 4 (normal operation)\&quot;&quot;
+$ns at 0.05 &quot;$ns trace-annotate \&quot;ftp starts at 0.1\&quot;&quot;
+$ns at 0.11 &quot;$ns trace-annotate \&quot;send packet_0\&quot;&quot;
+$ns at 0.34 &quot;$ns trace-annotate \&quot;receive ack_0\&quot;&quot;
+$ns at 0.56 &quot;$ns trace-annotate \&quot;send packet_1,2\&quot;&quot;
+$ns at 0.79 &quot;$ns trace-annotate \&quot;receive ack_1,2\&quot;&quot;
+$ns at 0.99 &quot;$ns trace-annotate \&quot;send packet_3,4,5,6\&quot;&quot;
+$ns at 1.23 &quot;$ns trace-annotate \&quot;receive ack_3,4,5,6\&quot;&quot;
+$ns at 1.43 &quot;$ns trace-annotate \&quot;send packet_7,8,9,10\&quot;&quot;
+$ns at 1.67 &quot;$ns trace-annotate \&quot;receive ack_7,8,9,10\&quot;&quot;
+$ns at 1.88 &quot;$ns trace-annotate \&quot;send packet_11,12,13,14\&quot;&quot;
+$ns at 2.11 &quot;$ns trace-annotate \&quot;receive ack_11,12,13,14\&quot;&quot;
+$ns at 2.32 &quot;$ns trace-annotate \&quot;send packet_15,16,17,18\&quot;&quot;
+$ns at 2.56 &quot;$ns trace-annotate \&quot;receive ack_15,16,17,18\&quot;&quot;
+$ns at 2.76 &quot;$ns trace-annotate \&quot;send packet_19,20,21,22\&quot;&quot;
+$ns at 3.00 &quot;$ns trace-annotate \&quot;receive ack_19\&quot;&quot;
+$ns at 3.1 &quot;$ns trace-annotate \&quot;ftp stops\&quot;&quot;
+proc finish {} {
+global ns
+$ns flush-trace
+#close $nf
+puts &quot;running nam...&quot;
+exec nam sliding.nam &amp;
+exit 0
+}
+$ns run ">
+          <div class="program-head">
+            <div>
+              <span class="number">Program 3</span>
+              <h2>3. Sliding Window</h2>
+            </div>
+            <button class="copy" data-copy-target="code-3">Copy Code</button>
+          </div>
+          <pre id="code-3"><code>set ns [new Simulator]
+set n0 [$ns node]
+set n1 [$ns node]
+$ns at 0.0 &quot;$n0 label Sender&quot;
+$ns at 0.0 &quot;$n1 label Receiver&quot;
+set nf [open sliding.nam w]
+$ns namtrace-all $nf
+set f [open sliding.tr w]
+$ns trace-all $f
+$ns duplex-link $n0 $n1 0.2Mb 200ms DropTail
+$ns duplex-link-op $n0 $n1 orient right
+$ns queue-limit $n0 $n1 10
+Agent/TCP set nam_tracevar_ true
+set tcp [new Agent/TCP]
+$tcp set windowInit_ 1
+$tcp set maxcwnd_ 4
+$ns attach-agent $n0 $tcp
+set sink [new Agent/TCPSink]
+$ns attach-agent $n1 $sink
+$ns connect $tcp $sink
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ns add-agent-trace $tcp tcp
+$ns monitor-agent-trace $tcp
+$tcp tracevar cwnd_
+$ns at 0.1 &quot;$ftp start&quot;
+$ns at 3.0 &quot;$ns detach-agent $n0 $tcp ; $ns detach-agent $n1 $sink&quot;
+$ns at 3.5 &quot;finish&quot;
+$ns at 0.0 &quot;$ns trace-annotate \&quot;Sliding Window with window size 4 (normal operation)\&quot;&quot;
+$ns at 0.05 &quot;$ns trace-annotate \&quot;FTP starts at 0.1\&quot;&quot;
+$ns at 0.11 &quot;$ns trace-annotate \&quot;Send Packet_0\&quot;&quot;
+$ns at 0.34 &quot;$ns trace-annotate \&quot;Receive Ack_0\&quot;&quot;
+$ns at 0.56 &quot;$ns trace-annotate \&quot;Send Packet_1,2\&quot;&quot;
+$ns at 0.79 &quot;$ns trace-annotate \&quot;Receive Ack_1,2\&quot;&quot;
+$ns at 0.99 &quot;$ns trace-annotate \&quot;Send Packet_3,4,5,6\&quot;&quot;
+$ns at 1.23 &quot;$ns trace-annotate \&quot;Receive Ack_3,4,5,6\&quot;&quot;
+$ns at 1.43 &quot;$ns trace-annotate \&quot;Send Packet_7,8,9,10\&quot;&quot;
+$ns at 1.67 &quot;$ns trace-annotate \&quot;Receive Ack_7,8,9,10\&quot;&quot;
+$ns at 1.88 &quot;$ns trace-annotate \&quot;Send Packet_11,12,13,14\&quot;&quot;
+$ns at 2.11 &quot;$ns trace-annotate \&quot;Receive Ack_11,12,13,14\&quot;&quot;
+$ns at 2.32 &quot;$ns trace-annotate \&quot;Send Packet_15,16,17,18\&quot;&quot;
+$ns at 2.56 &quot;$ns trace-annotate \&quot;Receive Ack_15,16,17,18\&quot;&quot;
+$ns at 2.76 &quot;$ns trace-annotate \&quot;Send Packet_19,20,21,22\&quot;&quot;
+$ns at 3.00 &quot;$ns trace-annotate \&quot;Receive Ack_19\&quot;&quot;
+$ns at 3.1 &quot;$ns trace-annotate \&quot;FTP stops\&quot;&quot;
+proc finish {} {
+global ns
+$ns flush-trace
+#close $nf
+puts &quot;running nam...&quot;
+exec nam sliding.nam &amp;
+exit 0
+}
+$ns run</code></pre>
+          
+        </article>
+        
+        <article class="program" data-search="4. ethernert lan set ns [new simulator]
+set tf [open lab3.tr w] 
+$ns trace-all $tf
+set nf [open lab3.nam w] 
+$ns namtrace-all $nf
+set n0 [$ns node]
+$n0 color &quot;magenta&quot;
+$n0 label &quot;src1&quot;
+set n1 [$ns node]
+set n2 [$ns node]
+$n2 color &quot;magenta&quot;
+$n2 label &quot;src2&quot;
+set n3 [$ns node]
+$n3 color &quot;blue&quot;
+$n3 label &quot;dest2&quot;
+set n4 [$ns node]
+set n5 [$ns node]
+$n5 color &quot;blue&quot;
+$n5 label &quot;dest1&quot;
+$ns make-lan &quot;$n0 $n1 $n2 $n3 $n4&quot; 100mb 100ms ll queue/droptail mac/802_3
+$ns duplex-link $n4 $n5 1mb 1ms droptail
+$ns duplex-link-op $n4 $n5 orient right
+set tcp0 [new agent/tcp]
+$ns attach-agent $n0 $tcp0
+set ftp0 [new application/ftp]
+$ftp0 attach-agent $tcp0
+$ftp0 set packetsize_ 500
+$ftp0 set interval_ 0.0001
+set sink5 [new agent/tcpsink]
+$ns attach-agent $n5 $sink5
+$ns connect $tcp0 $sink5
+set tcp2 [new agent/tcp]
+$ns attach-agent $n2 $tcp2
+set ftp2 [new application/ftp]
+$ftp2 attach-agent $tcp2
+$ftp2 set packetsize_ 600
+$ftp2 set interval_ 0.001
+set sink3 [new agent/tcpsink]
+$ns attach-agent $n3 $sink3
+$ns connect $tcp2 $sink3
+set file1 [open file1.tr w]
+$tcp0 attach $file1
+set file2 [open file2.tr w]
+$tcp2 attach $file2
+           $tcp0 trace cwnd_ 
+           $tcp2 trace cwnd_
+proc finish { } {
+global ns nf tf
+$ns flush-trace
+close $tf
+close $nf
+exec nam lab3.nam &amp;
+exit 0
+}
+$ns at 0.1 &quot;$ftp0 start&quot;
+$ns at 5 &quot;$ftp0 stop&quot;
+$ns at 7 &quot;$ftp0 start&quot;
+$ns at 0.2 &quot;$ftp2 start&quot;
+$ns at 8 &quot;$ftp2 stop&quot;
+$ns at 14 &quot;$ftp0 stop&quot;
+$ns at 10 &quot;$ftp2 start&quot;
+$ns at 15 &quot;$ftp2 stop&quot;
+$ns at 16 &quot;finish&quot;
+$ns run ">
+          <div class="program-head">
+            <div>
+              <span class="number">Program 4</span>
+              <h2>4. Ethernert LAN</h2>
+            </div>
+            <button class="copy" data-copy-target="code-4">Copy Code</button>
+          </div>
+          <pre id="code-4"><code>set ns [new Simulator]
+set tf [open lab3.tr w] 
+$ns trace-all $tf
+set nf [open lab3.nam w] 
+$ns namtrace-all $nf
+set n0 [$ns node]
+$n0 color &quot;magenta&quot;
+$n0 label &quot;src1&quot;
+set n1 [$ns node]
+set n2 [$ns node]
+$n2 color &quot;magenta&quot;
+$n2 label &quot;src2&quot;
+set n3 [$ns node]
+$n3 color &quot;blue&quot;
+$n3 label &quot;dest2&quot;
+set n4 [$ns node]
+set n5 [$ns node]
+$n5 color &quot;blue&quot;
+$n5 label &quot;dest1&quot;
+$ns make-lan &quot;$n0 $n1 $n2 $n3 $n4&quot; 100Mb 100ms LL Queue/DropTail Mac/802_3
+$ns duplex-link $n4 $n5 1Mb 1ms DropTail
+$ns duplex-link-op $n4 $n5 orient right
+set tcp0 [new Agent/TCP]
+$ns attach-agent $n0 $tcp0
+set ftp0 [new Application/FTP]
+$ftp0 attach-agent $tcp0
+$ftp0 set packetSize_ 500
+$ftp0 set interval_ 0.0001
+set sink5 [new Agent/TCPSink]
+$ns attach-agent $n5 $sink5
+$ns connect $tcp0 $sink5
+set tcp2 [new Agent/TCP]
+$ns attach-agent $n2 $tcp2
+set ftp2 [new Application/FTP]
+$ftp2 attach-agent $tcp2
+$ftp2 set packetSize_ 600
+$ftp2 set interval_ 0.001
+set sink3 [new Agent/TCPSink]
+$ns attach-agent $n3 $sink3
+$ns connect $tcp2 $sink3
+set file1 [open file1.tr w]
+$tcp0 attach $file1
+set file2 [open file2.tr w]
+$tcp2 attach $file2
+           $tcp0 trace cwnd_ 
+           $tcp2 trace cwnd_
+proc finish { } {
+global ns nf tf
+$ns flush-trace
+close $tf
+close $nf
+exec nam lab3.nam &amp;
+exit 0
+}
+$ns at 0.1 &quot;$ftp0 start&quot;
+$ns at 5 &quot;$ftp0 stop&quot;
+$ns at 7 &quot;$ftp0 start&quot;
+$ns at 0.2 &quot;$ftp2 start&quot;
+$ns at 8 &quot;$ftp2 stop&quot;
+$ns at 14 &quot;$ftp0 stop&quot;
+$ns at 10 &quot;$ftp2 start&quot;
+$ns at 15 &quot;$ftp2 stop&quot;
+$ns at 16 &quot;finish&quot;
+$ns run</code></pre>
+          
+        </article>
+        
+        <article class="program" data-search="5. dsr set val(chan)           channel/wirelesschannel
+set val(prop)           propagation/tworayground
+set val(netif)          phy/wirelessphy
+set val(mac)            mac/802_11
+set val(ifq)            cmupriqueue
+set val(ll)             ll
+set val(ant)            antenna/omniantenna
+set val(ifqlen)         50
+set val(nn)             10
+set val(rp)             dsr
+set val(x)              500
+set val(y)              400
+set val(stop)            50
+set ns [new simulator]
+set tracefd [open simple-dsdv.tr w]
+set windowvstime2 [open win.tr w]
+set namtrace [open simwrls.nam w]
+$ns trace-all $tracefd
+$ns use-newtrace
+$ns namtrace-all-wireless $namtrace $val(x) $val(y)
+set topo [new topography]
+$topo load_flatgrid $val(x) $val(y)
+create-god $val(nn)
+$ns node-config -adhocrouting $val(rp) \
+     -lltype $val(ll) \
+     -mactype $val(mac) \
+     -ifqtype $val(ifq) \
+     -ifqlen $val(ifqlen) \
+     -anttype $val(ant) \
+     -proptype $val(prop) \
+     -phytype $val(netif) \
+     -channeltype $val(chan) \
+     -topoinstance $topo \
+     -agenttrace on \
+     -routertrace on \
+     -mactrace off \
+     -movementtrace on
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    set node_($i) [$ns node]
+}
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $node_($i) set x_ [expr rand()*500]
+    $node_($i) set y_ [expr rand()*400]
+    $node_($i) set z_ 0
+}
+$ns at 10.0 &quot;$node_(0) setdest 250.0 250.0 3.0&quot;
+$ns at 15.0 &quot;$node_(1) setdest 45.0 285.0 5.0&quot;
+$ns at 110.0 &quot;$node_(0) setdest 480.0 300.0 5.0&quot;
+set tcp [new agent/tcp/newreno]
+$tcp set class_ 2
+set sink [new agent/tcpsink]
+$ns attach-agent $node_(0) $tcp
+$ns attach-agent $node_(9) $sink
+$ns connect $tcp $sink
+set ftp [new application/ftp]
+$ftp attach-agent $tcp
+$ns at 2.0 &quot;$ftp start&quot;
+for {set i 0} {$i&lt;$val(nn)} {incr i} {
+    $ns initial_node_pos $node_($i) 30
+}
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $ns at $val(stop) &quot;$node_($i) reset&quot;
+}
+$ns at $val(stop) &quot;$ns nam-end-wireless $val(stop)&quot;
+$ns at $val(stop) &quot;stop&quot;
+$ns at 150.01 &quot;puts \&quot;end simulation\&quot; ; $ns halt&quot;
+proc stop {} {
+    global ns tracefd namtrace
+    $ns flush-trace
+    close $tracefd
+    close $namtrace
+    exec nam simwrls.nam &amp;
+}
+$ns run ">
+          <div class="program-head">
+            <div>
+              <span class="number">Program 5</span>
+              <h2>5. DSR</h2>
+            </div>
+            <button class="copy" data-copy-target="code-5">Copy Code</button>
+          </div>
+          <pre id="code-5"><code>set val(chan)           Channel/WirelessChannel
+set val(prop)           Propagation/TwoRayGround
+set val(netif)          Phy/WirelessPhy
+set val(mac)            Mac/802_11
+set val(ifq)            CMUPriQueue
+set val(ll)             LL
+set val(ant)            Antenna/OmniAntenna
+set val(ifqlen)         50
+set val(nn)             10
+set val(rp)             DSR
+set val(x)              500
+set val(y)              400
+set val(stop)            50
+set ns [new Simulator]
+set tracefd [open simple-dsdv.tr w]
+set windowVsTime2 [open win.tr w]
+set namtrace [open simwrls.nam w]
+$ns trace-all $tracefd
+$ns use-newtrace
+$ns namtrace-all-wireless $namtrace $val(x) $val(y)
+set topo [new Topography]
+$topo load_flatgrid $val(x) $val(y)
+create-god $val(nn)
+$ns node-config -adhocRouting $val(rp) \
+     -llType $val(ll) \
+     -macType $val(mac) \
+     -ifqType $val(ifq) \
+     -ifqLen $val(ifqlen) \
+     -antType $val(ant) \
+     -propType $val(prop) \
+     -phyType $val(netif) \
+     -channelType $val(chan) \
+     -topoInstance $topo \
+     -agentTrace ON \
+     -routerTrace ON \
+     -macTrace OFF \
+     -movementTrace ON
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    set node_($i) [$ns node]
+}
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $node_($i) set X_ [expr rand()*500]
+    $node_($i) set Y_ [expr rand()*400]
+    $node_($i) set Z_ 0
+}
+$ns at 10.0 &quot;$node_(0) setdest 250.0 250.0 3.0&quot;
+$ns at 15.0 &quot;$node_(1) setdest 45.0 285.0 5.0&quot;
+$ns at 110.0 &quot;$node_(0) setdest 480.0 300.0 5.0&quot;
+set tcp [new Agent/TCP/Newreno]
+$tcp set class_ 2
+set sink [new Agent/TCPSink]
+$ns attach-agent $node_(0) $tcp
+$ns attach-agent $node_(9) $sink
+$ns connect $tcp $sink
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ns at 2.0 &quot;$ftp start&quot;
+for {set i 0} {$i&lt;$val(nn)} {incr i} {
+    $ns initial_node_pos $node_($i) 30
+}
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $ns at $val(stop) &quot;$node_($i) reset&quot;
+}
+$ns at $val(stop) &quot;$ns nam-end-wireless $val(stop)&quot;
+$ns at $val(stop) &quot;stop&quot;
+$ns at 150.01 &quot;puts \&quot;end simulation\&quot; ; $ns halt&quot;
+proc stop {} {
+    global ns tracefd namtrace
+    $ns flush-trace
+    close $tracefd
+    close $namtrace
+    exec nam simwrls.nam &amp;
+}
+$ns run</code></pre>
+          
+        </article>
+        
+        <article class="program" data-search="6. dsdv set val(chan)           channel/wirelesschannel
+set val(prop)           propagation/tworayground
+set val(netif)          phy/wirelessphy
+set val(mac)            mac/802_11
+set val(ifq)            queue/droptail
+set val(ll)             ll
+set val(ant)            antenna/omniantenna
+set val(ifqlen)         50
+set val(nn)             3
+set val(rp)             dsdv
+set val(x)              500
+set val(y)              400
+set val(stop)           150
+set ns [new simulator]
+set tracefd [open simple-dsdv.tr w]
+set windowvstime2 [open win.tr w]
+set namtrace [open simwrls.nam w]
+$ns trace-all $tracefd
+$ns use-newtrace
+$ns namtrace-all-wireless $namtrace $val(x) $val(y)
+set topo [new topography]
+$topo load_flatgrid $val(x) $val(y)
+create-god $val(nn)
+$ns node-config -adhocrouting $val(rp) \
+                -lltype $val(ll) \
+                -mactype $val(mac) \
+                -ifqtype $val(ifq) \
+                -ifqlen $val(ifqlen) \
+                -anttype $val(ant) \
+                -proptype $val(prop) \
+                -phytype $val(netif) \
+                -channeltype $val(chan) \
+                -topoinstance $topo \
+                -agenttrace on \
+                -routertrace on \
+                -mactrace off \
+                -movementtrace on
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    set node_($i) [$ns node]
+}
+$node_(0) set x_ 5.0
+$node_(0) set y_ 5.0
+$node_(0) set z_ 0.0
+$node_(1) set x_ 490.0
+$node_(1) set y_ 285.0
+$node_(1) set z_ 0.0
+$node_(2) set x_ 150.0
+$node_(2) set y_ 240.0
+$node_(2) set z_ 0.0
+$ns at 10.0 &quot;$node_(0) setdest 250.0 250.0 3.0&quot;
+$ns at 15.0 &quot;$node_(1) setdest 45.0 285.0 5.0&quot;
+$ns at 110.0 &quot;$node_(0) setdest 480.0 300.0 5.0&quot;
+set tcp [new agent/tcp/newreno]
+$tcp set class_ 2
+set sink [new agent/tcpsink]
+$ns attach-agent $node_(0) $tcp
+$ns attach-agent $node_(1) $sink
+$ns connect $tcp $sink
+set ftp [new application/ftp]
+$ftp attach-agent $tcp
+$ns at 10.0 &quot;$ftp start&quot;
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $ns initial_node_pos $node_($i) 30
+}
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $ns at $val(stop) &quot;$node_($i) reset&quot;;
+}
+$ns at $val(stop) &quot;$ns nam-end-wireless $val(stop)&quot;
+$ns at $val(stop) &quot;stop&quot;
+$ns at 150.01 &quot;puts \&quot;end simulation\&quot; ; $ns halt&quot;
+proc stop {} {
+    global ns tracefd namtrace
+    $ns flush-trace
+    close $tracefd
+    close $namtrace
+    exec nam simwrls.nam &amp;
+}
+$ns run ">
+          <div class="program-head">
+            <div>
+              <span class="number">Program 6</span>
+              <h2>6. DSDV</h2>
+            </div>
+            <button class="copy" data-copy-target="code-6">Copy Code</button>
+          </div>
+          <pre id="code-6"><code>set val(chan)           Channel/WirelessChannel
+set val(prop)           Propagation/TwoRayGround
+set val(netif)          Phy/WirelessPhy
+set val(mac)            Mac/802_11
+set val(ifq)            Queue/DropTail
+set val(ll)             LL
+set val(ant)            Antenna/OmniAntenna
+set val(ifqlen)         50
+set val(nn)             3
+set val(rp)             DSDV
+set val(x)              500
+set val(y)              400
+set val(stop)           150
+set ns [new Simulator]
+set tracefd [open simple-dsdv.tr w]
+set windowVsTime2 [open win.tr w]
+set namtrace [open simwrls.nam w]
+$ns trace-all $tracefd
+$ns use-newtrace
+$ns namtrace-all-wireless $namtrace $val(x) $val(y)
+set topo [new Topography]
+$topo load_flatgrid $val(x) $val(y)
+create-god $val(nn)
+$ns node-config -adhocRouting $val(rp) \
+                -llType $val(ll) \
+                -macType $val(mac) \
+                -ifqType $val(ifq) \
+                -ifqLen $val(ifqlen) \
+                -antType $val(ant) \
+                -propType $val(prop) \
+                -phyType $val(netif) \
+                -channelType $val(chan) \
+                -topoInstance $topo \
+                -agentTrace ON \
+                -routerTrace ON \
+                -macTrace OFF \
+                -movementTrace ON
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    set node_($i) [$ns node]
+}
+$node_(0) set X_ 5.0
+$node_(0) set Y_ 5.0
+$node_(0) set Z_ 0.0
+$node_(1) set X_ 490.0
+$node_(1) set Y_ 285.0
+$node_(1) set Z_ 0.0
+$node_(2) set X_ 150.0
+$node_(2) set Y_ 240.0
+$node_(2) set Z_ 0.0
+$ns at 10.0 &quot;$node_(0) setdest 250.0 250.0 3.0&quot;
+$ns at 15.0 &quot;$node_(1) setdest 45.0 285.0 5.0&quot;
+$ns at 110.0 &quot;$node_(0) setdest 480.0 300.0 5.0&quot;
+set tcp [new Agent/TCP/Newreno]
+$tcp set class_ 2
+set sink [new Agent/TCPSink]
+$ns attach-agent $node_(0) $tcp
+$ns attach-agent $node_(1) $sink
+$ns connect $tcp $sink
+set ftp [new Application/FTP]
+$ftp attach-agent $tcp
+$ns at 10.0 &quot;$ftp start&quot;
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $ns initial_node_pos $node_($i) 30
+}
+for {set i 0} {$i &lt; $val(nn)} {incr i} {
+    $ns at $val(stop) &quot;$node_($i) reset&quot;;
+}
+$ns at $val(stop) &quot;$ns nam-end-wireless $val(stop)&quot;
+$ns at $val(stop) &quot;stop&quot;
+$ns at 150.01 &quot;puts \&quot;end simulation\&quot; ; $ns halt&quot;
+proc stop {} {
+    global ns tracefd namtrace
+    $ns flush-trace
+    close $tracefd
+    close $namtrace
+    exec nam simwrls.nam &amp;
+}
+$ns run</code></pre>
+          
+        </article>
+        
+  </div>
+  <div id="empty" class="empty">No matching program found.</div>
+</main>
+<footer>CCN Lab Programs • Single-file website</footer>
+<script>
+const search = document.getElementById('search');
+const programs = [...document.querySelectorAll('.program')];
+const filters = [...document.querySelectorAll('.filter')];
+const empty = document.getElementById('empty');
+let activeFilter = 'all';
+
+function update() {
+  const q = search.value.trim().toLowerCase();
+  let visible = 0;
+  programs.forEach(card => {
+    const matchesSearch = card.dataset.search.includes(q);
+    const matchesFilter = activeFilter === 'all' || card.querySelector('h2').textContent.includes(activeFilter);
+    const show = matchesSearch && matchesFilter;
+    card.style.display = show ? '' : 'block';
+    if (!show) card.style.display = 'none';
+    if (show) visible++;
+  });
+  empty.style.display = visible ? 'none' : 'block';
+}
+
+search.addEventListener('input', update);
+filters.forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeFilter = btn.dataset.filter;
+    filters.forEach(b => b.classList.toggle('active', b === btn));
+    update();
+  });
+});
+
+document.querySelectorAll('.copy').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const target = document.getElementById(btn.dataset.copyTarget);
+    try {
+      await navigator.clipboard.writeText(target.innerText);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand('copy');
+      sel.removeAllRanges();
+    }
+    const old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = old, 1200);
+  });
+});
+update();
+</script>
+</body>
+</html>
